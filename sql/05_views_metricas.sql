@@ -267,3 +267,119 @@ FROM pedido_categoria
 GROUP BY categoria
 HAVING COUNT(*) >= 100
 ORDER BY pct_atrasados DESC;
+
+
+-- -----------------------------------------------------------------------------
+-- 5) Atraso por vendedor
+-- Pergunta: o atraso se concentra em poucos vendedores?
+--
+-- Mesmo cuidado das categorias: order_items tem um registro por item, então um
+-- vendedor com 3 itens no mesmo pedido apareceria 3 vezes. Antes de contar,
+-- reduzo a uma linha por par (pedido, vendedor) com SELECT DISTINCT. Um pedido
+-- com itens de vendedores diferentes entra em cada um deles.
+-- A tabela sellers não é necessária aqui, porque order_items já tem o seller_id.
+--
+-- 5.1) Conferência: um registro por pedido e vendedor.
+-- Esperado: 96.470 pedidos distintos.
+-- Resultado: (preencher depois de rodar)
+-- -----------------------------------------------------------------------------
+WITH pedido_vendedor AS (
+    SELECT DISTINCT
+        v.order_id,
+        oi.seller_id,
+        v.atrasado
+    FROM vw_entregas v
+    INNER JOIN order_items oi
+        ON v.order_id = oi.order_id
+)
+SELECT
+    COUNT(*) AS linhas,
+    COUNT(DISTINCT order_id) AS pedidos_distintos
+FROM pedido_vendedor;
+
+
+-- 5.2) Os 20 vendedores com mais pedidos atrasados.
+-- Ordeno pela quantidade de atrasados e não pela taxa: para saber onde o atraso
+-- se concentra importa quantos pedidos atrasaram, e um vendedor pequeno com taxa
+-- alta pesa pouco no total. Mostro o total de pedidos e a taxa ao lado, para ver
+-- se o volume de atrasos vem de volume de vendas ou de uma taxa alta.
+--
+-- Resultado (taxa geral: 6,77%):
+--  * Os 20 primeiros somam 1.611 atrasos, cerca de 25% dos 6.534 no máximo (um
+--    pedido com vendedores diferentes entra em cada um, então a soma por
+--    vendedor pode passar dos 6.534). São menos de 1% dos 3.095 vendedores.
+--  * 13 dos 20 têm de 910 a 1.819 pedidos, com taxas de 5,2% a 10,5%, ao redor
+--    da média. Aparecem no topo sobretudo pelo volume de vendas.
+--  * Alguns se destacam pela taxa, com volume real: 06a2c3... (19,02% em 389
+--    pedidos), 8160255... (13,68% em 380), 7d13fc... (11,47% em 558) e
+--    4869f7... (10,50% em 1.124).
+-- Hipótese: esses vendedores são candidatos a acompanhamento. Por que atrasam
+-- (região, categoria, estoque) eu não sei, os dados desta consulta não mostram.
+-- -----------------------------------------------------------------------------
+WITH pedido_vendedor AS (
+    SELECT DISTINCT
+        v.order_id,
+        oi.seller_id,
+        v.atrasado
+    FROM vw_entregas v
+    INNER JOIN order_items oi
+        ON v.order_id = oi.order_id
+)
+SELECT
+    seller_id,
+    COUNT(*) AS total_pedidos,
+    SUM(atrasado) AS qtd_pedidos_atrasados,
+    ROUND(100 * SUM(atrasado) / COUNT(*), 2) AS pct_atrasados
+FROM pedido_vendedor
+GROUP BY seller_id
+ORDER BY qtd_pedidos_atrasados DESC
+LIMIT 20;
+
+
+-- 5.3) Concentração: quanto dos atrasos os 20 vendedores com mais atrasos
+-- respondem?
+-- Passos: (1) uma linha por vendedor com o número de atrasados; (2) numerar os
+-- vendedores do que mais atrasa para o que menos atrasa (ROW_NUMBER); (3) somar
+-- os atrasos dos 20 primeiros e dividir pelo total.
+-- O total é a soma dos atrasos por vendedor, a mesma base do numerador. Não uso
+-- os 6.534 pedidos distintos porque um pedido com itens de vendedores
+-- diferentes conta em cada um, e misturar as duas bases deixaria a conta torta.
+-- Conferência: atrasos_top_20 deve dar 1.611, a soma dos 20 da consulta 5.2.
+-- Resultado: os 20 vendedores com mais atrasos somam 1.611 atrasos, de 6.547 no
+-- total (24,61%). Os 6.547 passam dos 6.534 pedidos atrasados distintos por 13,
+-- o que é compatível com pedidos de mais de um vendedor contando em cada um (não
+-- investiguei esses 13 casos).
+-- Conclusão: 20 vendedores, menos de 1% dos 3.095, respondem por cerca de um
+-- quarto dos atrasos. Para saber se isso é muito, falta comparar com a fatia
+-- de pedidos que eles representam (cerca de 20% pelas minhas contas, ainda sem
+-- confirmar).
+-- -----------------------------------------------------------------------------
+WITH pedido_vendedor AS (
+    SELECT DISTINCT
+        v.order_id,
+        oi.seller_id,
+        v.atrasado
+    FROM vw_entregas v
+    INNER JOIN order_items oi
+        ON v.order_id = oi.order_id
+),
+atrasos_por_vendedor AS (
+    SELECT
+        seller_id,
+        SUM(atrasado) AS qtd_atrasados
+    FROM pedido_vendedor
+    GROUP BY seller_id
+),
+ranking AS (
+    SELECT
+        seller_id,
+        qtd_atrasados,
+        ROW_NUMBER() OVER (ORDER BY qtd_atrasados DESC) AS posicao
+    FROM atrasos_por_vendedor
+)
+SELECT
+    SUM(CASE WHEN posicao <= 20 THEN qtd_atrasados ELSE 0 END) AS atrasos_top_20,
+    SUM(qtd_atrasados) AS atrasos_total,
+    ROUND(100 * SUM(CASE WHEN posicao <= 20 THEN qtd_atrasados ELSE 0 END)
+          / SUM(qtd_atrasados), 2) AS pct_top_20
+FROM ranking;
