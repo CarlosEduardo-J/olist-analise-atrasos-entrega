@@ -383,3 +383,58 @@ SELECT
     ROUND(100 * SUM(CASE WHEN posicao <= 20 THEN qtd_atrasados ELSE 0 END)
           / SUM(qtd_atrasados), 2) AS pct_top_20
 FROM ranking;
+
+
+-- -----------------------------------------------------------------------------
+-- 6) Receita em pedidos atrasados
+-- Pergunta: quanto dinheiro está em pedidos atrasados e que fatia da receita
+-- isso representa?
+--
+-- Definição de receita (decisão 017): uso a soma de price dos itens, o valor da
+-- mercadoria. O frete aparece em coluna separada, mas não entra no número
+-- principal.
+--
+-- Cuidados:
+--  * order_items tem um registro por item, então COUNT(*) contaria itens. Para
+--    contar pedidos uso COUNT(DISTINCT order_id).
+--  * Para a receita, o SUM direto está certo: cada item entra uma vez, então não
+--    precisa de DISTINCT.
+--  * O percentual é a receita do grupo dividida pela receita dos dois grupos
+--    juntos, que calculo com uma subconsulta sobre a própria CTE.
+--
+-- Conferência: pedidos 89.936 (no prazo) e 6.534 (atrasados), somando 96.470, e
+-- os dois percentuais somando 100.
+--
+-- Resultado:
+--  * No prazo: 89.936 pedidos e R$ 12.234.324,59 de receita (92,54%), com valor
+--    médio de R$ 136,03 por pedido.
+--  * Atrasados: 6.534 pedidos e R$ 985.924,34 de receita (7,46%), com valor
+--    médio de R$ 150,89 por pedido.
+--  * Os atrasados são 6,77% dos pedidos e 7,46% da receita. O valor médio do
+--    pedido atrasado é cerca de 11% maior que o do pedido no prazo.
+-- Observação: os pedidos atrasados valem um pouco mais, em média. A diferença é
+-- pequena e não sei a causa (poderia ser mais itens por pedido ou produtos mais
+-- caros), não testei.
+-- Cuidado: "receita exposta" é o valor dos pedidos que chegaram atrasados, não
+-- uma estimativa de perda.
+-- -----------------------------------------------------------------------------
+WITH por_grupo AS (
+    SELECT
+        v.atrasado,
+        COUNT(DISTINCT v.order_id) AS qtd_pedidos,
+        SUM(oi.price) AS receita,
+        SUM(oi.freight_value) AS total_frete
+    FROM vw_entregas v
+    INNER JOIN order_items oi
+        ON v.order_id = oi.order_id
+    GROUP BY v.atrasado
+)
+SELECT
+    atrasado,
+    qtd_pedidos,
+    receita,
+    total_frete,
+    ROUND(receita / qtd_pedidos, 2) AS valor_medio_pedido,
+    ROUND(100 * receita / (SELECT SUM(receita) FROM por_grupo), 2) AS pct_receita
+FROM por_grupo
+ORDER BY atrasado;

@@ -114,3 +114,10 @@ Itens marcados com **A confirmar** dependem de uma checagem que ainda não fiz.
 - **Decisão:** na análise de atraso por categoria, mostro só categorias com pelo menos 100 pedidos (`HAVING COUNT(*) >= 100`).
 - **Motivo:** com menos de 100 pedidos, um atraso a mais muda a taxa em 1 ponto percentual ou mais, e a taxa fica instável.
 - **Observação:** o 100 é uma escolha minha, não uma regra estatística. Categorias perto do corte, como `fashion_underwear_beach` (117 pedidos), ainda têm taxa frágil. Um corte maior deixaria o resultado mais confiável, mas mostraria menos categorias.
+
+### 017 - Receita exposta aos atrasos: soma do preço dos itens
+- **Decisão:** considerar receita como a soma de `price` dos itens (o valor da mercadoria). O frete aparece em coluna separada, mas não entra no número principal.
+- **Motivo:** o que quero medir é o valor das mercadorias em pedidos atrasados, e o frete cobre o transporte.
+- **Impacto:** o percentual quase não muda se eu incluir o frete (cerca de 7,5% nas duas definições), mas o valor absoluto muda: R$ 985,9 mil só em mercadoria contra R$ 1,15 milhão com o frete.
+- **Resultado:** os 6.534 pedidos atrasados somam R$ 985.924,34, ou 7,46% da receita de itens, contra 6,77% dos pedidos. O valor médio é R$ 150,89 por pedido atrasado e R$ 136,03 por pedido no prazo.
+- **Cuidado:** "receita exposta" é o valor dos pedidos entregues com atraso, não uma estimativa de perda.
