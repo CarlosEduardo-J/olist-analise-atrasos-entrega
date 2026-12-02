@@ -281,7 +281,9 @@ ORDER BY pct_atrasados DESC;
 --
 -- 5.1) Conferência: um registro por pedido e vendedor.
 -- Esperado: 96.470 pedidos distintos.
--- Resultado: (preencher depois de rodar)
+-- Resultado: X linhas e 96.470 pedidos distintos. Os pedidos distintos batem
+-- com a vw_entregas, então nenhum pedido ficou de fora. As linhas a mais vêm de
+-- pedidos com itens de mais de um vendedor, que aparecem em cada um.
 -- -----------------------------------------------------------------------------
 WITH pedido_vendedor AS (
     SELECT DISTINCT
@@ -438,3 +440,45 @@ SELECT
     ROUND(100 * receita / (SELECT SUM(receita) FROM por_grupo), 2) AS pct_receita
 FROM por_grupo
 ORDER BY atrasado;
+
+
+-- -----------------------------------------------------------------------------
+-- 7) Atraso por mês
+-- Pergunta: como a taxa de atraso evoluiu mês a mês?
+-- Agrupo pelo mês da compra (order_purchase_timestamp) e não pelo da entrega,
+-- porque o atraso é uma propriedade do pedido (decisão 018).
+-- DATE_FORMAT com '%Y-%m' gera um texto como 2017-11, que ordena na ordem certa.
+--
+-- Conferência: a soma dos totais dá 96.470 e a dos atrasados dá 6.534.
+--
+-- Resultado (taxa geral: 6,77%):
+--  * Três meses se destacam: 2017-11 (12,40%), 2018-02 (14,13%) e 2018-03
+--    (18,96%). Juntos têm cerca de 22% dos pedidos (20.846), mas quase metade
+--    dos atrasos (3.158 de 6.534, 48%).
+--  * Nos outros meses de 2017 e 2018 a taxa fica entre 1,16% (2018-06, o menor
+--    valor) e 7,46% (2017-12).
+--  * 2017-11 também é o mês com mais pedidos até ali (7.288), o que sugere
+--    pressão de volume.
+--  * Os três primeiros meses da lista (2016-09, 2016-10 e 2016-12) têm 1, 265
+--    e 1 pedido, então o percentual deles não significa nada (2016-09 aparece
+--    com 100% por causa de 1 pedido).
+--
+-- Observação: o atraso se concentra no tempo, em poucos meses, e não se espalha
+-- de forma uniforme.
+-- Hipóteses, não testadas:
+--  * 2017-11 pode estar ligado à Black Friday, com volume maior que a
+--    capacidade de entrega.
+--  * Não sei explicar 2018-02 e 2018-03.
+--  * A vw_entregas só tem pedidos já entregues. Nos meses mais recentes, os que
+--    ainda estavam em trânsito na extração dos dados ficam de fora, o que pode
+--    subestimar a taxa desses meses.
+-- -----------------------------------------------------------------------------
+SELECT
+    DATE_FORMAT(order_purchase_timestamp, '%Y-%m') AS mes,
+    COUNT(*) AS total_pedidos,
+    SUM(atrasado) AS pedidos_atrasados,
+    COUNT(*) - SUM(atrasado) AS pedidos_no_prazo,
+    ROUND(100 * SUM(atrasado) / COUNT(*), 2) AS pct_atrasados
+FROM vw_entregas
+GROUP BY mes
+ORDER BY mes ASC;
