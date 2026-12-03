@@ -127,3 +127,12 @@ Itens marcados com **A confirmar** dependem de uma checagem que ainda não fiz.
 - **Motivo:** o atraso é uma propriedade do pedido, então a pergunta que quero responder é se os pedidos feitos em cada mês atrasaram mais.
 - **Resultado:** três meses concentram quase metade dos atrasos: 2017-11 (12,40%), 2018-02 (14,13%) e 2018-03 (18,96%) somam 3.158 dos 6.534 atrasos (48%) com 22% dos pedidos.
 - **Cuidado:** a `vw_entregas` só tem pedidos já entregues, o que pode subestimar a taxa dos meses mais recentes, porque os pedidos ainda em trânsito na extração ficam de fora.
+
+---
+
+## Views para o dashboard (`sql/06_views_dashboard.sql`)
+
+### 019 - Padrão das views: nomes iguais, sem ORDER BY e sem filtro escondido
+- **Decisão:** todas as views usam os mesmos nomes de coluna (`total_pedidos`, `pedidos_atrasados`, `pct_atrasados`), não têm `ORDER BY` e não escondem filtros, exceto o corte de 100 pedidos por categoria (decisão 016).
+- **Motivo:** o Power BI e o Python leem as views sem precisar traduzir nomes, e quem consome ordena e filtra do lado dele. O MySQL costuma ignorar o `ORDER BY` dentro de uma view.
+- **Resultado:** conferi as 6 views contra os resultados do `05` e todas bateram.
