@@ -136,3 +136,19 @@ Itens marcados com **A confirmar** dependem de uma checagem que ainda não fiz.
 - **Decisão:** todas as views usam os mesmos nomes de coluna (`total_pedidos`, `pedidos_atrasados`, `pct_atrasados`), não têm `ORDER BY` e não escondem filtros, exceto o corte de 100 pedidos por categoria (decisão 016).
 - **Motivo:** o Power BI e o Python leem as views sem precisar traduzir nomes, e quem consome ordena e filtra do lado dele. O MySQL costuma ignorar o `ORDER BY` dentro de uma view.
 - **Resultado:** conferi as 6 views contra os resultados do `05` e todas bateram.
+
+---
+
+## Enriquecimento (`notebooks/02_enriquecimento.ipynb`)
+
+### 020 - Uma coordenada por CEP: média dos pontos dentro do Brasil
+- **Decisão:** reduzi a tabela `geolocation` a uma coordenada por CEP, com a média da latitude e da longitude dos pontos que estão dentro de um retângulo aproximado do Brasil (latitude de -34 a 6 e longitude de -74 a -34).
+- **Motivo:** a tabela tem vários pontos por CEP, e um ponto fora do país distorceria a média do CEP dele. Por isso o filtro vem antes do agrupamento.
+- **Resultado:** 42 dos 1.000.163 pontos (0,004%) estavam fora do retângulo. Ficaram 19.010 CEPs com coordenada.
+- **Limitação:** o ponto é a média do CEP de 5 dígitos, e não o endereço, então a distância é aproximada.
+
+### 021 - Distância por par pedido-vendedor; pares sem coordenada ficam de fora
+- **Decisão:** calculei a distância em linha reta (Haversine) para cada par (pedido, vendedor) e deixei de fora das análises de distância os pares sem coordenada.
+- **Motivo:** um pedido com itens de vendedores diferentes tem distâncias diferentes. Os pares sem coordenada vêm de CEPs que não existem na tabela de geolocalização.
+- **Resultado:** 97.811 pares para 96.470 pedidos (1.341 pares a mais, de pedidos com mais de um vendedor). 487 pares (0,50%) ficaram sem distância. A distância mediana é 434 km, a média 600 km e a máxima 3.399 km, e a mediana por estado do cliente vai de 164 km (SP) a 3.303 km (RR).
+- **Limitação:** é distância em linha reta, e não o trajeto por estrada.
