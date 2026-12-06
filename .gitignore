@@ -15,3 +15,7 @@ venv/
 # Sistema
 .DS_Store
 Thumbs.db
+
+# Dados processados (podem ser regenerados pelos notebooks)
+data/processed/*
+!data/processed/.gitkeep
