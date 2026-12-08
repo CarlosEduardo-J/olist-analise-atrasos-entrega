@@ -162,3 +162,8 @@ Itens marcados com **A confirmar** dependem de uma checagem que ainda não fiz.
 - **Motivo:** quintis evitam escolher cortes arbitrários. Com quase 100 mil pares, qualquer diferença daria significativa em um teste, então preferi mostrar o tamanho da diferença em pontos percentuais. Olhar dentro de cada região separa o efeito da distância do da região.
 - **Resultado:** a taxa sobe de 4,50% (0-116 km) para 9,55% (875-3.399 km). Na faixa mais longa, a taxa varia de 5,80% (Centro-Oeste) a 12,88% (Nordeste), então a região pesa mesmo com distância parecida.
 - **Limitação:** só mostro combinações região-faixa com pelo menos 200 pares (escolha minha) e não separei o efeito dos meses de pico.
+
+### 023 - Dados do IBGE fora do escopo
+- **Decisão:** não usar dados do IBGE neste projeto, e remover o `coleta_ibge.py` e o notebook de coleta.
+- **Motivo:** o objetivo é um projeto que eu consiga explicar por inteiro. A distância calculada a partir da geolocalização já responde à pergunta central, e a comparação por região foi feita com um dicionário simples de estado para região, sem fonte externa.
+- **Possível continuação:** cruzar o atraso com indicadores por estado (como PIB per capita) em um projeto futuro.
