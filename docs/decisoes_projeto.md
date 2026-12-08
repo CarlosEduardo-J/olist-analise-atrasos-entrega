@@ -152,3 +152,13 @@ Itens marcados com **A confirmar** dependem de uma checagem que ainda não fiz.
 - **Motivo:** um pedido com itens de vendedores diferentes tem distâncias diferentes. Os pares sem coordenada vêm de CEPs que não existem na tabela de geolocalização.
 - **Resultado:** 97.811 pares para 96.470 pedidos (1.341 pares a mais, de pedidos com mais de um vendedor). 487 pares (0,50%) ficaram sem distância. A distância mediana é 434 km, a média 600 km e a máxima 3.399 km, e a mediana por estado do cliente vai de 164 km (SP) a 3.303 km (RR).
 - **Limitação:** é distância em linha reta, e não o trajeto por estrada.
+
+---
+
+## Distância e atraso (`notebooks/04_distancia_e_atraso.ipynb`)
+
+### 022 - Faixas de distância por quintis e sem teste estatístico formal
+- **Decisão:** dividi a distância em 5 faixas com o mesmo número de pares (quintis) e comparei a taxa de atraso de cada uma, primeiro no total e depois dentro de cada região do cliente. Não usei teste estatístico formal.
+- **Motivo:** quintis evitam escolher cortes arbitrários. Com quase 100 mil pares, qualquer diferença daria significativa em um teste, então preferi mostrar o tamanho da diferença em pontos percentuais. Olhar dentro de cada região separa o efeito da distância do da região.
+- **Resultado:** a taxa sobe de 4,50% (0-116 km) para 9,55% (875-3.399 km). Na faixa mais longa, a taxa varia de 5,80% (Centro-Oeste) a 12,88% (Nordeste), então a região pesa mesmo com distância parecida.
+- **Limitação:** só mostro combinações região-faixa com pelo menos 200 pares (escolha minha) e não separei o efeito dos meses de pico.
