@@ -167,3 +167,9 @@ Itens marcados com **A confirmar** dependem de uma checagem que ainda não fiz.
 - **Decisão:** não usar dados do IBGE neste projeto, e remover o `coleta_ibge.py` e o notebook de coleta.
 - **Motivo:** o objetivo é um projeto que eu consiga explicar por inteiro. A distância calculada a partir da geolocalização já responde à pergunta central, e a comparação por região foi feita com um dicionário simples de estado para região, sem fonte externa.
 - **Possível continuação:** cruzar o atraso com indicadores por estado (como PIB per capita) em um projeto futuro.
+
+### 024 - Vendedores: taxa de atraso comparada com a distância mediana de cada um
+- **Decisão:** para saber se o atraso dos vendedores vem da distância, comparei a taxa de atraso com a distância mediana de cada vendedor, destacando os 20 com mais atrasos. No gráfico só entram vendedores com pelo menos 100 pares (escolha minha).
+- **Motivo:** se um vendedor atrasa muito mesmo vendendo a uma distância comum, a causa não é a distância.
+- **Resultado:** 19 dos 20 vendedores com mais atrasos têm distância mediana entre 194 e 576 km, perto da mediana geral (434 km). Quatro vendedores de SP têm taxa de 10,31% a 13,23% com distância parecida. A exceção é o 06a2c3 (MA), a 2.267 km e com 18,86% de atraso.
+- **Limitação:** não separei o destino dos pedidos de cada vendedor nem os meses de pico, que também influenciam a taxa.
